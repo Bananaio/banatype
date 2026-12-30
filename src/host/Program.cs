@@ -7,6 +7,7 @@ using System.Drawing;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -18,8 +19,10 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("BanaType")]
 [assembly: AssemblyProduct("BanaType")]
 [assembly: AssemblyDescription("Learn ten-finger typing")]
-[assembly: AssemblyVersion("0.1.0.0")]
-[assembly: AssemblyFileVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyFileVersion("0.2.0.0")]
+// Without this, .NET assumes an old app and ignores the high-DPI settings in app.config.
+[assembly: TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace BanaType
 {
@@ -29,6 +32,8 @@ namespace BanaType
         static void Main(string[] args)
         {
             bool dev = Array.IndexOf(args, "--dev") >= 0;
+            Dictionary<string, object> settings = Storage.StartupSettings();
+            Display.Prepare((settings.ContainsKey("resolution") ? settings["resolution"] as string : null) == "reduced");
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
@@ -44,15 +49,70 @@ namespace BanaType
             // One instance per data folder, so two windows never overwrite each other's progress.
             string mutexName = "BanaType-" + Storage.Folder.ToLowerInvariant().GetHashCode().ToString("x8");
             bool first;
-            using (new Mutex(true, mutexName, out first))
+            using (var mutex = new Mutex(true, mutexName, out first))
             {
-                if (!first)
+                // After "restart", the previous window may need a moment to close.
+                if (!first && !(Array.IndexOf(args, "--restarted") >= 0 && WaitFor(mutex)))
                 {
                     MessageBox.Show("BanaType is already open.", "BanaType");
                     return;
                 }
-                Application.Run(new MainWindow(dev));
+                Application.Run(new MainWindow(dev, settings));
+                mutex.ReleaseMutex();
             }
+        }
+
+        static bool WaitFor(Mutex mutex)
+        {
+            try { return mutex.WaitOne(10000); }
+            catch (AbandonedMutexException) { return true; }
+        }
+    }
+
+    /// <summary>How sharp the window is drawn. Windows only allows choosing this before the first window opens.</summary>
+    static class Display
+    {
+        [DllImport("user32.dll")]
+        static extern bool SetProcessDpiAwarenessContext(IntPtr context);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        static extern bool EnumDisplaySettingsW(string device, int mode, ref DevMode result);
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct DevMode
+        {
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
+            public ushort SpecVersion, DriverVersion, Size, DriverExtra;
+            public uint Fields;
+            public int X, Y;
+            public uint Orientation, FixedOutput;
+            public short Color, Duplex, YResolution, TTOption, Collate;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string FormName;
+            public ushort LogPixels;
+            public uint BitsPerPel, Width, Height, Flags, Frequency;
+            public uint IcmMethod, IcmIntent, MediaType, DitherType, Reserved1, Reserved2, PanningWidth, PanningHeight;
+        }
+
+        static bool reduced;
+
+        public static void Prepare(bool useReduced)
+        {
+            reduced = useReduced;
+            // -4: every pixel of whichever monitor the window is on. -1: Windows enlarges a smaller picture.
+            try { SetProcessDpiAwarenessContext(new IntPtr(reduced ? -1 : -4)); }
+            catch (EntryPointNotFoundException) { } // Windows 10 before 2017: app.config decides
+        }
+
+        public static Dictionary<string, object> Describe(Form window)
+        {
+            Screen screen = Screen.FromControl(window);
+            var mode = new DevMode();
+            mode.Size = (ushort)Marshal.SizeOf(typeof(DevMode));
+            bool known = EnumDisplaySettingsW(screen.DeviceName, -1, ref mode);
+            double width = known ? (int)mode.Width : screen.Bounds.Width;
+            double height = known ? (int)mode.Height : screen.Bounds.Height;
+            double scale = reduced ? width / screen.Bounds.Width : window.DeviceDpi / 96.0;
+            return new Dictionary<string, object> {
+                { "width", width }, { "height", height }, { "scale", scale }, { "reduced", reduced } };
         }
     }
 
@@ -96,6 +156,17 @@ namespace BanaType
             return files;
         }
 
+        /// <summary>What the window needs before the page loads. Problems with the file are reported by the page later.</summary>
+        public static Dictionary<string, object> StartupSettings()
+        {
+            try
+            {
+                string text = File.ReadAllText(PathFor("settings"), Encoding.UTF8);
+                return new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(text) ?? new Dictionary<string, object>();
+            }
+            catch (Exception) { return new Dictionary<string, object>(); }
+        }
+
         public static void Save(string name, string json)
         {
             string path = PathFor(name);
@@ -126,11 +197,13 @@ namespace BanaType
         FormWindowState normalState;
         bool fullscreen;
 
-        public MainWindow(bool dev)
+        public MainWindow(bool dev, Dictionary<string, object> settings)
         {
             this.dev = dev;
             Text = "BanaType";
-            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            // The icon in the exe is limited to 32 pixels here, too coarse for the taskbar of a high-resolution screen.
+            using (Stream ico = Assembly.GetExecutingAssembly().GetManifestResourceStream("banatype.ico"))
+                Icon = new Icon(ico, SystemInformation.IconSize);
             AutoScaleMode = AutoScaleMode.Dpi;
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(0x16, 0x1D, 0x17);
@@ -141,6 +214,8 @@ namespace BanaType
             view.Dock = DockStyle.Fill;
             view.DefaultBackgroundColor = BackColor;
             Controls.Add(view);
+            object zoom;
+            if (settings.TryGetValue("scale", out zoom)) SetZoom(zoom);
             Load += OnLoad;
         }
 
@@ -214,6 +289,9 @@ namespace BanaType
                     case "openData": Process.Start("explorer.exe", "\"" + Storage.Folder + "\""); break;
                     case "folder": reply["result"] = Storage.Folder; break;
                     case "fullscreen": ToggleFullscreen(); break;
+                    case "display": reply["result"] = Display.Describe(this); break;
+                    case "zoom": SetZoom(msg["percent"]); break;
+                    case "restart": Restart(); return;
                     case "titlebar": PaintTitleBar(msg["color"] as string, (bool)msg["dark"]); break;
                 }
             }
@@ -222,6 +300,19 @@ namespace BanaType
                 reply["error"] = ex.Message;
             }
             view.CoreWebView2.PostWebMessageAsJson(json.Serialize(reply));
+        }
+
+        /// <summary>Makes everything larger or smaller. Text and shapes are redrawn at that size, so they stay sharp.</summary>
+        void SetZoom(object percent)
+        {
+            if (!(percent is int || percent is decimal || percent is double)) return;
+            view.ZoomFactor = Math.Max(50, Math.Min(300, Convert.ToDouble(percent))) / 100;
+        }
+
+        void Restart()
+        {
+            Process.Start(Application.ExecutablePath, dev ? "--restarted --dev" : "--restarted");
+            Close();
         }
 
         void ToggleFullscreen()

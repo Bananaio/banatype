@@ -1,7 +1,7 @@
 // Saves everything as small JSON documents: through the native host in the app,
 // or in localStorage when the interface is opened in an ordinary browser.
 export const DEFAULT_SETTINGS = {
-  layout: '', language: 'en', theme: 'auto', target: 30, dailyMinutes: 10, length: 'normal',
+  layout: '', language: 'en', theme: 'auto', colors: {}, scale: 100, resolution: 'full', target: 30, dailyMinutes: 10, length: 'normal',
   mode: 'stop', locked: false, show: {},
   textSize: 30, font: 'mono', customFont: '', sound: 'errors', volume: 0.4,
 };
@@ -10,11 +10,17 @@ function sameShape(value, sample) {
   return value !== null && typeof value === 'object' && Array.isArray(value) === Array.isArray(sample);
 }
 
-/** Fills in defaults, and carries over the four on/off switches from before the Customize menu. */
+// Themes from before Light, Dark and Black, and what comes closest now.
+const OLD_THEMES = { ripe: 'light', paper: 'light', shake: 'light', night: 'dark', sea: 'dark', contrast: 'black' };
+
+/** Fills in defaults, and carries over settings from earlier versions. */
 export function readSettings(saved) {
   const { keyboard, hands, fingerColors, liveStats, ...rest } = saved;
   const settings = { ...DEFAULT_SETTINGS, ...rest };
   if (!sameShape(settings.show, {})) settings.show = {};
+  if (!sameShape(settings.colors, {})) settings.colors = {};
+  if (!(settings.scale >= 50 && settings.scale <= 300)) settings.scale = 100;
+  settings.theme = OLD_THEMES[settings.theme] || settings.theme;
   const old = { keyboard, hands, fingercolors: fingerColors, speed: liveStats, accuracy: liveStats };
   settings.show = { ...Object.fromEntries(Object.entries(old).filter(([, v]) => v === false)), ...settings.show };
   return settings;
@@ -47,6 +53,7 @@ export function host(type, args = {}) {
 }
 
 export const data = structuredClone(EMPTY);
+export const newId = (prefix) => `${prefix}-${Date.now().toString(36)}`;
 
 export function onStoreProblem(handler) { onProblem = handler; }
 

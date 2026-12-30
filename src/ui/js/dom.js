@@ -66,3 +66,10 @@ export function openFile(accept) {
     input.click();
   });
 }
+
+/** Opens a JSON file; shows a message and returns null when that doesn't work out. */
+export async function openJson() {
+  const file = await openFile('.json,application/json');
+  if (!file) return null;
+  try { return JSON.parse(file.text); } catch { toast(`${file.name} is not a valid JSON file.`); return null; }
+}

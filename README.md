@@ -7,8 +7,10 @@ A free, open-source Windows app for learning to type with all ten fingers. It wo
 - **Made for your keyboard**: US, UK, German, French, Dvorak and Colemak, detected from Windows. The course adapts to each one.
 - **Practice**: drills for your weakest keys, speed tests, sentences, and any text you paste in.
 - **Progress**: speed over time, a map of your keys, a daily goal and a streak.
+- **Light, Dark and Black themes**, each recolorable from a palette of 50 colors.
+- **Sharp on any screen**: drawn at your monitor's full resolution, at the size you like.
 - **Hide anything**: the Customize menu (F2) switches every part of the screen on or off, down to bare text.
-- **Yours to change**: themes, fonts, text size, sounds, lesson length, target speed, how mistakes work, and your own layouts.
+- **Yours to change**: fonts, text size, sounds, lesson length, target speed, how mistakes work, and your own layouts.
 
 ## Run it
 
@@ -36,7 +38,7 @@ BanaType itself never uses the network, and its pages are blocked from doing so.
 
 ## Make it your own
 
-**Themes**: Settings > Theme > Make your own. A theme is six colors, and can be exported and shared.
+**Colors**: Customize (F2) > Look. Pick Light, Dark or Black, then click any color to change it. **Save as a new theme** keeps your version as its own theme, which can be exported and shared.
 
 **Layouts**: Settings > Keyboard layout > Export gives you a file to start from. Change it and import it again:
 
@@ -59,12 +61,13 @@ Each row lists the characters from left to right, with a space where there is no
 
 | Where | What |
 | --- | --- |
-| `src/host/Program.cs` | The window, file storage and title bar (C# 5, .NET Framework 4.8) |
+| `src/host/Program.cs` | The window, resolution, file storage and title bar (C# 5, .NET Framework 4.8) |
 | `src/ui/js/engine.js` | Typing logic, speed, accuracy and ratings |
 | `src/ui/js/curriculum.js` | Lessons and the text they generate |
 | `src/ui/js/layouts.js` | Keyboard layouts and which finger presses what |
 | `src/ui/js/keyboard.js` | The drawn keyboard and hands |
-| `src/ui/js/parts.js`, `customize.js` | Everything that can be hidden, and the menu for it |
+| `src/ui/js/customize.js`, `look.js` | The Customize menu, with themes, colors and display |
+| `src/ui/js/themes.js`, `parts.js` | The themes and palette, and everything that can be hidden |
 | `src/ui/js/session.js`, `app.js` | The typing screen and all other pages |
 
 The interface is plain HTML, CSS and JavaScript with no build step. To work on it in a browser, and to run the tests:

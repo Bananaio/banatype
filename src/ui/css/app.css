@@ -1,4 +1,4 @@
-/* Colors come from the active theme (js/themes.js). Everything below is mixed from those six. */
+/* Colors come from the active theme (js/themes.js). Everything below is mixed from those. */
 :root {
   --bg: #eef4e6; --surface: #fff; --ink: #1d2b1f; --accent: #ffce1f; --leaf: #2f7d43; --error: #c9362b; --on-accent: #141a14;
   --muted: color-mix(in oklab, var(--ink) 70%, var(--bg));
@@ -28,10 +28,9 @@ button.primary:hover:not(:disabled) { border-color: var(--ink); }
 button.danger { color: var(--error); }
 button.quiet { background: none; border-color: transparent; }
 button.quiet:hover:not(:disabled) { background: var(--tint); border-color: transparent; }
-select, input:not([type=checkbox], [type=range], [type=color]), textarea { background: var(--surface); border: 1px solid color-mix(in oklab, var(--ink) 38%, var(--bg)); border-radius: 8px; padding: 7px 10px; }
+select, input:not([type=checkbox], [type=range]), textarea { background: var(--surface); border: 1px solid color-mix(in oklab, var(--ink) 38%, var(--bg)); border-radius: 8px; padding: 7px 10px; }
 input[type=checkbox], input[type=range] { accent-color: var(--leaf); }
 input[type=checkbox] { width: 20px; height: 20px; }
-input[type=color] { width: 46px; height: 32px; padding: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
 .top { display: flex; align-items: center; gap: 6px; padding: 10px 28px; border-bottom: 1px solid var(--line); }
@@ -136,13 +135,17 @@ main { flex: 1; min-height: 0; overflow-y: auto; }
 [data-hide~=weak][data-hide~=speedtest][data-hide~=sentences] .drills { display: none; }
 
 /* Customize menu: sits beside the page, which makes room for it */
-.customizing main, .customizing .top { margin-right: 310px; }
+.customizing main, .customizing .top { margin-right: 330px; }
 .customizing .top .today span, .customizing .top-end > button { display: none; }
-.customize-body > .row { display: grid; grid-template-columns: 1fr 1fr; }
-.customize-body > .row button { padding: 7px 4px; font-size: 14px; }
-.customize { position: fixed; inset: 0 0 0 auto; width: 310px; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line); z-index: 5; }
+.customize-tab > .row { display: grid; grid-template-columns: 1fr 1fr; }
+.customize-tab > .row button { padding: 7px 4px; font-size: 14px; }
+.customize { position: fixed; inset: 0 0 0 auto; width: 330px; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line); z-index: 5; }
 .customize-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px 12px 20px; border-bottom: 1px solid var(--line); }
-.customize-body { flex: 1; overflow-y: auto; padding: 14px 20px 28px; display: grid; gap: 14px; align-content: start; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 0 20px; border-bottom: 1px solid var(--line); }
+.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 9px 4px 7px; color: var(--muted); }
+.tabs button[aria-selected=true] { border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.customize-body { flex: 1; overflow-y: auto; padding: 14px 20px 28px; scrollbar-gutter: stable; }
+.customize-tab { display: grid; gap: 14px; }
 .customize-body p { font-size: 13px; }
 .customize-group { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; border-bottom: 1px solid var(--line); }
 .customize-group button { padding: 5px 0 5px 10px; font-size: 13px; }
@@ -151,6 +154,24 @@ main { flex: 1; min-height: 0; overflow-y: auto; }
 .customize label.nested { padding-left: 14px; }
 .customize label:has(:disabled) { color: var(--muted); cursor: default; }
 .customize input { flex-shrink: 0; margin: 0; }
+.customize h4 { margin: 12px 0 2px; font: 600 14px var(--body); }
+.customize select { max-width: 190px; padding: 5px 8px; font-size: 14px; }
+.customize .themes { grid-template-columns: 1fr 1fr; margin-top: 10px; }
+.customize .theme .sample { height: 42px; padding: 8px; }
+.customize .theme .name { overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.customize .notice { margin-top: 10px; font-size: 13px; }
+.swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6px; margin: 4px -8px 0; }
+.swatches > button { display: flex; align-items: center; gap: 9px; padding: 6px 8px; font-size: 14px; }
+.swatches > button[aria-expanded=true] { background: var(--tint); }
+.swatches i { flex-shrink: 0; width: 22px; height: 22px; border-radius: 6px; border: 1px solid color-mix(in oklab, var(--ink) 45%, var(--surface)); }
+.palette { grid-column: 1 / -1; display: grid; gap: 4px; justify-items: start; padding: 10px 8px; background: var(--tint); border-radius: 8px; margin-bottom: 4px; }
+.palette-grid { width: 100%; display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.palette-grid button { aspect-ratio: 1; padding: 0; border-radius: 5px; border-color: color-mix(in oklab, var(--ink) 25%, transparent); }
+.palette-grid button[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 1px; }
+.palette-grid button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.palette > button { padding: 3px 6px; font-size: 13px; }
+.wide { width: 100%; margin-top: 10px; }
+.own-theme { margin-top: 8px; } .own-theme input { width: 180px; }
 .boxed { border: 1px solid var(--line); border-radius: 8px; padding: 13px 16px; }
 
 /* Result */
@@ -196,8 +217,6 @@ summary { cursor: pointer; padding: 6px 0; }
 .theme .sample { display: flex; align-items: end; gap: 5px; height: 56px; padding: 10px; }
 .theme .sample i { width: 20px; height: 20px; border-radius: 5px; }
 .theme .name { display: block; padding: 6px 10px; }
-.colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 24px; margin: 14px 0; }
-.colors label { display: flex; align-items: center; justify-content: space-between; }
 .editor { display: grid; gap: 14px; }
 .editor textarea { width: 100%; min-height: 260px; resize: vertical; font-family: var(--type-font); }
 .editor label { display: grid; gap: 5px; }

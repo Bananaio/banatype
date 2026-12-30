@@ -41,6 +41,7 @@ Copy-Item "$PSScriptRoot\src\host\app.config" "$dist\BanaType.exe.config"
 & $csc /nologo /target:winexe /platform:x64 /optimize+ /warn:4 `
     "/out:$dist\BanaType.exe" `
     "/win32icon:$PSScriptRoot\src\host\banatype.ico" `
+    "/resource:$PSScriptRoot\src\host\banatype.ico,banatype.ico" `
     "/win32manifest:$PSScriptRoot\src\host\app.manifest" `
     /reference:System.Web.Extensions.dll `
     "/reference:$dist\Microsoft.Web.WebView2.Core.dll" `

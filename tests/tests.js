@@ -1,7 +1,7 @@
 import { TypingSession, rate, mergeKeyStats, streak } from '../src/ui/js/engine.js';
 import { BUILTIN_LAYOUTS, checkLayout, compileLayout, modifierFor } from '../src/ui/js/layouts.js';
 import { buildCurriculum, lessonText, prepareText, weakChars } from '../src/ui/js/curriculum.js';
-import { BUILTIN_THEMES, contrast, validTheme } from '../src/ui/js/themes.js';
+import { BASE_THEMES, COLOR_NAMES, FINGER_NAMES, PALETTE, contrast, currentTheme, luminance, readable, validTheme } from '../src/ui/js/themes.js';
 import { PART_IDS, isShown } from '../src/ui/js/parts.js';
 import { readSettings } from '../src/ui/js/store.js';
 import { TEXTS } from '../src/ui/js/words.js';
@@ -155,14 +155,47 @@ test('weak keys are the missed and slow ones', () => {
   const s = (err, ms) => ({ n: 20, err, ms: ms * 20, tn: 20 });
   equal(weakChars({ a: s(0, 200), b: s(8, 200), c: s(0, 600), d: s(0, 200) }, layout).slice(0, 2), ['b', 'c']);
 });
-test('built-in themes are valid and readable', () => {
-  for (const t of BUILTIN_THEMES) {
+test('Light, Dark and Black are valid and readable', () => {
+  equal(BASE_THEMES.map((t) => t.name), ['Light', 'Dark', 'Black']);
+  for (const t of BASE_THEMES) {
     ok(validTheme(t), t.name);
     for (const [a, b] of [['ink', 'bg'], ['ink', 'surface'], ['error', 'bg'], ['leaf', 'bg']]) {
       const c = contrast(t.colors[a], t.colors[b]);
       ok(c >= 4.5, `${t.name}: ${a} on ${b} is only ${c.toFixed(2)}`);
     }
   }
+});
+const swatches = Object.values(PALETTE).flat();
+test('the palette has 10 colors in 5 shades, all different, from dark to light', () => {
+  equal(Object.keys(PALETTE).length, 10);
+  for (const [name, shades] of Object.entries(PALETTE)) {
+    equal(shades.length, 5, name);
+    ok(shades.every((s, i) => /^#[0-9a-f]{6}$/.test(s) && (!i || luminance(s) > luminance(shades[i - 1]))), name);
+  }
+  equal(new Set(swatches).size, 50);
+});
+test('text stays readable with every mix of text, background and panel color', () => {
+  for (const bg of swatches) for (const ink of swatches) for (const surface of swatches) {
+    const safe = readable({ bg, ink, surface });
+    ok(contrast(safe.ink, safe.bg) >= 3 && contrast(safe.ink, safe.surface) >= 3, `${ink} on ${bg} and ${surface}`);
+  }
+  const fine = BASE_THEMES[0].colors;
+  equal(readable(fine), fine);
+});
+test('recolored themes keep their changes apart', () => {
+  const settings = readSettings({ theme: 'dark', colors: { dark: { accent: '#207fe8', f1: '#de3c37', bg: 'url(x)', other: '#000000' } } });
+  const { colors } = currentTheme(settings, []);
+  equal([colors.accent, colors.f1, colors.bg], ['#207fe8', '#de3c37', BASE_THEMES[1].colors.bg]);
+  equal(Object.keys(colors).sort(), Object.keys({ ...COLOR_NAMES, ...FINGER_NAMES }).sort());
+  equal(currentTheme({ ...settings, theme: 'light' }, []).colors.accent, BASE_THEMES[0].colors.accent);
+});
+test('themes from earlier versions carry over', () => {
+  equal(['ripe', 'sea', 'contrast', 'auto', 'theme-abc'].map((theme) => readSettings({ theme }).theme), ['light', 'dark', 'black', 'auto', 'theme-abc']);
+  const own = { id: 'theme-abc', name: 'Mine', colors: { ...BASE_THEMES[0].colors, accent: '#123456' } };
+  const { colors } = currentTheme(readSettings({ theme: 'theme-abc' }), [own]);
+  equal([colors.accent, Boolean(colors.f1)], ['#123456', true]);
+  const odd = readSettings({ colors: [], scale: 'big' });
+  equal([odd.colors, odd.scale], [{}, 100]);
 });
 
 const failed = results.filter(([pass]) => !pass);

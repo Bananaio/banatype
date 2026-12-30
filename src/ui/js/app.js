@@ -1,9 +1,9 @@
-import { banana, bananas, confirmBox, h, openFile, saveFile, toast } from './dom.js';
-import { data, exportAll, host, importAll, inApp, load, onStoreProblem, resetProgress, save } from './store.js';
+import { banana, bananas, confirmBox, h, openFile, openJson, saveFile, toast } from './dom.js';
+import { data, exportAll, host, importAll, inApp, load, newId, onStoreProblem, resetProgress, save } from './store.js';
 import { BUILTIN_LAYOUTS, checkLayout, compileLayout, detectLayout } from './layouts.js';
 import { buildCurriculum, lessonText, prepareText, random, weakChars, wordDrill } from './curriculum.js';
 import { mergeKeyStats, minutesToday, rate, ratingSteps, streak } from './engine.js';
-import { BUILTIN_THEMES, COLOR_NAMES, applyLook, contrast, currentTheme, onSystemThemeChange, validTheme } from './themes.js';
+import { applyLook, onSystemThemeChange } from './themes.js';
 import { TEXTS } from './words.js';
 import { createKeyboard } from './keyboard.js';
 import { lineChart } from './charts.js';
@@ -30,7 +30,6 @@ const allLessons = () => units.flatMap((u) => u.lessons);
 const target = (lesson) => settings().target * (lesson.pace || 1);
 const percent = (x) => `${Math.floor(x * 100)}%`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const newId = (prefix) => `${prefix}-${Date.now().toString(36)}`;
 const when = (t) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
 function useLayout() {
@@ -47,7 +46,7 @@ function change(patch) {
 }
 
 /** Opens or closes the Customize menu; F2 does the same from anywhere. */
-const customize = () => toggleCustomize(settings, (show) => change({ show }));
+const customize = () => toggleCustomize(settings, change);
 
 /** For a page whose parts have all been hidden. */
 function emptyNote(group) {
@@ -363,7 +362,7 @@ function settingsPage() {
   const ownLayout = data.layouts.find((l) => l.id === s.layout);
 
   return h('div.page.stack',
-    h('div.item.boxed', h('div', h('h3', 'What you see'), h('p', 'Show or hide any part of the app: keyboard, hands, hints, numbers and more.')), h('button.primary', { onclick: customize }, 'Customize')),
+    h('div.item.boxed', h('div', h('h3', 'Look and display'), h('p', 'Themes, colors, size and resolution, and what to show or hide on screen.')), h('button.primary', { onclick: customize }, 'Customize')),
     systemLayout && h('div.notice', h('span', `Windows is set to ${systemLayout.name}, but your lessons use ${layout.name}.`),
       h('button', { onclick: () => { change({ layout: detected }); refresh(); } }, `Use ${systemLayout.name}`)),
     group('Lessons',
@@ -387,7 +386,6 @@ function settingsPage() {
       slider('Text size', 'textSize', 18, 60, 2, (v) => `${v} px`),
       choice('Sounds', null, 'sound', [['off', 'Off'], ['errors', 'Mistakes and finish'], ['all', 'Every key']]),
       slider('Volume', 'volume', 0, 1, 0.05, (v) => `${Math.round(v * 100)}%`)),
-    themeSection(),
     group('Your data',
       h('div.item', h('div', h('h3', 'Move or keep a copy'), h('p', 'Settings, progress, texts, themes and layouts in one file.')),
         h('div.row',
@@ -401,69 +399,6 @@ function settingsPage() {
           refresh();
           toast('Progress cleared.');
         } }, 'Clear progress'))));
-}
-
-function themeSection() {
-  const s = settings();
-  const own = data.themes.find((t) => t.id === s.theme);
-  const card = (id, name, colors) => h('button.theme', { 'aria-pressed': String(s.theme === id), onclick: () => { change({ theme: id }); refresh(); } },
-    h('span.sample', { style: `background:${colors.bg}` }, ['surface', 'ink', 'leaf', 'accent'].map((c) => h('i', { style: `background:${colors[c]}` }))),
-    h('span.name', name));
-  const warning = h('p.muted');
-  const check = () => {
-    const { colors } = own;
-    const low = Math.min(contrast(colors.ink, colors.bg), contrast(colors.ink, colors.surface), contrast(colors.error, colors.bg));
-    warning.textContent = low < 4.5 ? 'Some text will be hard to read with these colors. Try more contrast.' : '';
-  };
-  if (own) check();
-  return h('section', h('div.section-head', h('h2', 'Theme'),
-    h('div.row',
-      h('button', { onclick: async () => {
-        const theme = { id: newId('theme'), name: 'My theme', colors: { ...currentTheme(s, data.themes).colors } };
-        data.themes.push(theme);
-        await save('themes');
-        change({ theme: theme.id });
-        refresh();
-      } }, 'Make your own'),
-      h('button', { onclick: importTheme }, 'Import'))),
-  h('div.themes',
-    card('auto', 'Match Windows', currentTheme({ theme: 'auto' }, []).colors),
-    [...BUILTIN_THEMES, ...data.themes].map((t) => card(t.id, t.name, t.colors))),
-  own && h('div', { style: 'margin-top:18px' },
-    h('div.colors',
-      h('label', 'Name', h('input', { type: 'text', value: own.name, maxLength: 40, style: 'width:130px', onchange: (e) => { own.name = e.target.value.trim() || 'My theme'; save('themes'); refresh(); } })),
-      Object.entries(COLOR_NAMES).map(([key, name]) => h('label', name, h('input', { type: 'color', value: own.colors[key],
-        oninput: (e) => { own.colors[key] = e.target.value; applyLook(settings(), data.themes); check(); },
-        onchange: () => { save('themes'); refresh(); } })))),
-    warning,
-    h('div.row',
-      h('button', { onclick: () => saveFile(`${own.name}.banatheme.json`, JSON.stringify({ name: own.name, colors: own.colors }, null, 1)) }, 'Export theme'),
-      h('button.danger', { onclick: async () => {
-        if (!await confirmBox('Delete this theme?', `"${own.name}" will be gone for good.`, 'Delete')) return;
-        data.themes = data.themes.filter((t) => t !== own);
-        await save('themes');
-        change({ theme: 'auto' });
-        refresh();
-      } }, 'Delete theme'))));
-}
-
-/** Opens a JSON file; shows a message and returns null when that doesn't work out. */
-async function openJson() {
-  const file = await openFile('.json,application/json');
-  if (!file) return null;
-  try { return JSON.parse(file.text); } catch { toast(`${file.name} is not a valid JSON file.`); return null; }
-}
-
-async function importTheme() {
-  const theme = await openJson();
-  if (!theme) return;
-  if (!validTheme(theme)) { toast(`A theme needs a name and six colors like #ffce1f: ${Object.keys(COLOR_NAMES).join(', ')}.`); return; }
-  const colors = Object.fromEntries(Object.keys(COLOR_NAMES).map((k) => [k, theme.colors[k]]));
-  const added = { id: newId('theme'), name: theme.name.slice(0, 40), colors };
-  data.themes.push(added);
-  await save('themes');
-  change({ theme: added.id });
-  refresh();
 }
 
 async function importLayout() {
