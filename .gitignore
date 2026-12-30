@@ -1,0 +1,4 @@
+dist/
+packages/
+*.zip
+.claude/settings.local.json
