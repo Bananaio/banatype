@@ -28,7 +28,7 @@ if (-not (Test-Path "$sdk\lib\net462")) {
     Expand-Archive "$sdk.zip" $sdk -Force
 }
 
-# Clear old output but never touch dist\data, where portable-mode progress lives.
+# Clear old output but never touch dist\data, where your progress lives.
 New-Item -ItemType Directory -Force $dist | Out-Null
 if (Test-Path "$dist\ui") { Remove-Item "$dist\ui" -Recurse -Force }
 

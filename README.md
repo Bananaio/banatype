@@ -1,6 +1,6 @@
 # BanaType
 
-A free, open-source Windows app for learning to type with all ten fingers. It works offline, needs no account, and is about 1 MB.
+A free, open-source Windows app for learning to type with all ten fingers. It works offline, needs no account or installation, and is about 1 MB.
 
 - **A full course**: more than 70 short lessons, from F and J to capitals, numbers, symbols and long texts. Each earns up to three bananas for accuracy and speed.
 - **Keyboard and hands on screen** show which finger goes where, including which Shift key to hold.
@@ -22,9 +22,13 @@ This makes `dist\BanaType.exe`. There is nothing to install first: it uses the C
 
 ## Your data
 
-Plain JSON files in `%APPDATA%\BanaType`. **Settings > Export** puts everything into one file.
+BanaType is fully portable. Everything it stores is in the `data` folder next to `BanaType.exe`, as plain JSON files.
 
-For a portable copy, for example on a USB stick, make an empty folder named `data` next to `BanaType.exe`. Everything is then kept there.
+- **Move it**: move the whole folder, for example to a USB stick or another PC.
+- **Update it**: unpack the new version over the old one. Your `data` folder isn't part of the download, so it stays.
+- **Remove it**: delete the folder. That deletes your progress too, so use **Settings > Export** first if you want to keep it.
+
+The app has to be in a folder it can write to, so not in `Program Files`. Don't run one shared copy on two PCs at the same time.
 
 `settings`, `progress`, `history`, `keys`, `lessons`, `themes` and `layouts` are the files worth backing up. The `webview` folder is only a browser cache.
 

@@ -393,7 +393,7 @@ function settingsPage() {
         h('div.row',
           h('button', { onclick: () => saveFile(`banatype-${new Date().toISOString().slice(0, 10)}.json`, exportAll()) }, 'Export'),
           h('button', { onclick: importData }, 'Import'))),
-      inApp && h('div.item', h('div', h('h3', 'Data folder'), h('p', 'Everything is stored as plain files on this PC.')), h('button', { onclick: () => host('openData') }, 'Open folder')),
+      inApp && h('div.item', h('div', h('h3', 'Data folder'), h('p', 'Everything is stored in the data folder next to the app. Keep that folder when you move or update BanaType.')), h('button', { onclick: () => host('openData') }, 'Open folder')),
       h('div.item', h('div', h('h3', 'Start over'), h('p', 'Clears progress and statistics. Settings, texts and themes stay.')),
         h('button.danger', { onclick: async () => {
           if (!await confirmBox('Clear all progress?', 'Bananas, history and key statistics for every layout will be gone for good. Export first if you might want them back.', 'Clear progress')) return;
@@ -522,7 +522,7 @@ function welcome() {
   top.hidden = true;
   view.replaceChildren(h('div.welcome',
     h('div.brand', banana(true), 'BanaType'),
-    h('p', 'Learn to type with all ten fingers, a few keys at a time. Everything stays on this PC.'),
+    h('p', 'Learn to type with all ten fingers, a few keys at a time. Everything stays in the app\'s own folder.'),
     h('div.list',
       h('label.item', h('div', h('h3', 'Your keyboard'), h('p', detected ? 'Detected from Windows.' : 'Pick the one that matches your keys.')), pickLayout),
       h('label.item', h('div', h('h3', 'Practice language')), pickLanguage),

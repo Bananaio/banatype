@@ -32,6 +32,15 @@ namespace BanaType
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
+            if (!Storage.CanWrite())
+            {
+                MessageBox.Show("BanaType keeps your progress in its own folder, but it can't write there:\n\n" +
+                    Storage.AppFolder + "\n\nMove the whole BanaType folder somewhere you can save files, " +
+                    "such as Documents or a USB stick, and start it again.",
+                    "BanaType", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             // One instance per data folder, so two windows never overwrite each other's progress.
             string mutexName = "BanaType-" + Storage.Folder.ToLowerInvariant().GetHashCode().ToString("x8");
             bool first;
@@ -47,32 +56,27 @@ namespace BanaType
         }
     }
 
-    /// <summary>Plain JSON files. Portable when a "data" folder sits next to the exe.</summary>
+    /// <summary>Plain JSON files in a "data" folder next to the exe. Nothing is stored anywhere else.</summary>
     static class Storage
     {
         static readonly Regex SafeName = new Regex("^[a-z]{1,32}$");
         public static readonly string AppFolder = AppDomain.CurrentDomain.BaseDirectory;
-        public static readonly string Folder = FindFolder();
+        public static readonly string Folder = Path.Combine(AppFolder, "data");
+        public static readonly string BrowserFolder = Path.Combine(Folder, "webview");
 
-        static string FindFolder()
+        /// <summary>Creates the folder and tries a real write, the only check that covers every reason it could fail.</summary>
+        public static bool CanWrite()
         {
-            string portable = Path.Combine(AppFolder, "data");
-            if (Directory.Exists(portable)) return portable;
-            string roaming = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BanaType");
-            Directory.CreateDirectory(roaming);
-            return roaming;
-        }
-
-        public static string BrowserFolder
-        {
-            get
+            try
             {
-                if (Folder.StartsWith(AppFolder, StringComparison.OrdinalIgnoreCase))
-                    return Path.Combine(Folder, "webview");
-                return Path.Combine(Environment.GetFolderPath(
-                    Environment.SpecialFolder.LocalApplicationData), "BanaType", "webview");
+                Directory.CreateDirectory(Folder);
+                string probe = Path.Combine(Folder, "write-test.tmp");
+                File.WriteAllText(probe, "");
+                File.Delete(probe);
+                return true;
             }
+            catch (UnauthorizedAccessException) { return false; }
+            catch (IOException) { return false; }
         }
 
         static string PathFor(string name)
